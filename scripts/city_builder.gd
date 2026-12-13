@@ -12,6 +12,7 @@ const ROAD_WIDTHS := {
 }
 
 var road_count := 0
+var building_count := 0
 var spawn_position := Vector3.ZERO
 var nearest_spawn_distance := INF
 var road_material: StandardMaterial3D
@@ -33,7 +34,10 @@ func build_from_file(path := "res://data/ub_city_data.json") -> bool:
 	for road in roads:
 		if typeof(road) == TYPE_DICTIONARY:
 			_build_road(road)
-	print("Built %d real OSM road ways." % road_count)
+	for building in parsed.get("buildings", []):
+		if typeof(building) == TYPE_DICTIONARY:
+			_build_building(building)
+	print("Built %d real OSM road ways and %d building footprints." % [road_count, building_count])
 	return road_count > 0
 
 func geo_to_local(latitude: float, longitude: float) -> Vector3:
@@ -94,3 +98,55 @@ func _build_road(road: Dictionary) -> void:
 	road_body.add_child(road_collision)
 	add_child(road_body)
 	road_count += 1
+
+func _build_building(building: Dictionary) -> void:
+	var geometry: Array = building.get("geometry", [])
+	if geometry.size() < 4:
+		return
+	var min_x := INF
+	var max_x := -INF
+	var min_z := INF
+	var max_z := -INF
+	var center := Vector3.ZERO
+	var count := 0
+	for point in geometry:
+		var p := geo_to_local(float(point.get("lat", ORIGIN_LAT)), float(point.get("lon", ORIGIN_LON)))
+		min_x = minf(min_x, p.x)
+		max_x = maxf(max_x, p.x)
+		min_z = minf(min_z, p.z)
+		max_z = maxf(max_z, p.z)
+		center += p
+		count += 1
+	var footprint_x := maxf(3.0, max_x - min_x)
+	var footprint_z := maxf(3.0, max_z - min_z)
+	if footprint_x > 120.0 or footprint_z > 120.0:
+		return
+	center /= float(count)
+	var tags: Dictionary = building.get("tags", {})
+	var levels := clampi(str(tags.get("building:levels", "2")).to_int(), 1, 40)
+	var height := clampf(str(tags.get("height", str(levels * 3.1))).replace("m", "").to_float(), 3.0, 140.0)
+	var mesh := BoxMesh.new()
+	mesh.size = Vector3(footprint_x, height, footprint_z)
+	var instance := MeshInstance3D.new()
+	instance.mesh = mesh
+	instance.position = center + Vector3(0, height * 0.5, 0)
+	var material := StandardMaterial3D.new()
+	var kind := str(tags.get("building", "yes"))
+	if kind in ["industrial", "warehouse"]:
+		material.albedo_color = Color(0.34, 0.37, 0.39)
+	elif kind in ["commercial", "retail", "office"]:
+		material.albedo_color = Color(0.48, 0.49, 0.47)
+	else:
+		material.albedo_color = Color(0.62, 0.57, 0.49)
+	material.roughness = 0.88
+	instance.material_override = material
+	add_child(instance)
+	var body := StaticBody3D.new()
+	var collision := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = mesh.size
+	collision.shape = shape
+	body.position = instance.position
+	body.add_child(collision)
+	add_child(body)
+	building_count += 1
