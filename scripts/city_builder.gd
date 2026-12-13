@@ -12,6 +12,8 @@ const ROAD_WIDTHS := {
 }
 
 var road_count := 0
+var spawn_position := Vector3.ZERO
+var nearest_spawn_distance := INF
 var road_material: StandardMaterial3D
 
 func _ready() -> void:
@@ -57,6 +59,11 @@ func _build_road(road: Dictionary) -> void:
 		var b: Dictionary = geometry[i + 1]
 		var p1 := geo_to_local(float(a.get("lat", ORIGIN_LAT)), float(a.get("lon", ORIGIN_LON)))
 		var p2 := geo_to_local(float(b.get("lat", ORIGIN_LAT)), float(b.get("lon", ORIGIN_LON)))
+		var midpoint := (p1 + p2) * 0.5
+		var origin_distance := Vector2(midpoint.x, midpoint.z).length_squared()
+		if origin_distance < nearest_spawn_distance:
+			nearest_spawn_distance = origin_distance
+			spawn_position = midpoint
 		var direction := Vector2(p2.x - p1.x, p2.z - p1.z)
 		if direction.length_squared() < 0.01:
 			continue
