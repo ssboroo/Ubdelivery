@@ -40,18 +40,20 @@ jobs:
       - name: Import and validate project scripts
         shell: pwsh
         run: |
-          & $env:GODOT --version
+          $godotExe = Join-Path $env:USERPROFILE "godot\Godot_v4.4.1-stable_win64.exe"
+          if (!(Test-Path $godotExe)) { throw "Godot executable not found: $godotExe" }
+          & $godotExe --version
           if ($LASTEXITCODE -ne 0) { throw "Godot executable did not start" }
-          & $env:GODOT --headless --editor --path . --quit --verbose
+          & $godotExe --headless --editor --path . --quit --verbose
           if ($LASTEXITCODE -ne 0) { throw "Godot editor import or script validation failed" }
-          & $env:GODOT --headless --path . --quit-after 120
+          & $godotExe --headless --path . --quit-after 120
           if ($LASTEXITCODE -ne 0) { throw "Godot runtime smoke test failed" }
 
       - name: Export Windows x64 executable
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path build | Out-Null
-          & $env:GODOT --headless --path . --export-release "Windows Desktop" "build/UBDelivery.exe"
+          & $godotExe --headless --path . --export-release "Windows Desktop" "build/UBDelivery.exe"
           if ($LASTEXITCODE -ne 0) { throw "Windows export failed" }
           if (!(Test-Path "build/UBDelivery.exe")) { throw "EXE was not produced" }
 
