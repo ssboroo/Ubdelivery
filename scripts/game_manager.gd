@@ -34,7 +34,7 @@ func _process(_delta: float) -> void:
 	if vehicle == null:
 		return
 	_update_hud()
-	if not active_place.is_empty() and vehicle.global_position.distance_to(mission_target) < 12.0:
+	if not active_place.is_empty() and vehicle.global_position.distance_to(mission_target) < 24.0:
 		if Input.is_action_just_pressed("interact"):
 			_complete_delivery()
 
@@ -88,6 +88,8 @@ func _spawn_vehicle() -> void:
 	vehicle = DeliveryVehicle.new()
 	vehicle.name = "PlayerVehicle"
 	vehicle.position = (city_builder.spawn_position if city_builder != null and city_builder.road_count > 0 else Vector3(0, 0, 40)) + Vector3(0, 0.7, 0)
+	if city_builder != null and city_builder.road_count > 0:
+		vehicle.rotation.y = city_builder.spawn_yaw
 	add_child(vehicle)
 
 func _create_mission_marker() -> void:
