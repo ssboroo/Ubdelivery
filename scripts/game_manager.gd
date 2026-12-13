@@ -1,12 +1,13 @@
 extends Node3D
 
-const VEHICLE_SCRIPT := preload("res://scripts/vehicle.gd")
-const CITY_CENTER := Vector2(47.9184, 106.9177) # Sukhbaatar Square vicinity
+const CITY_ORIGIN := Vector2(47.9184, 106.9177) # Sukhbaatar Square vicinity
 
 var vehicle: DeliveryVehicle
+var osm_places: OSMPlaces
+var active_place: Dictionary = {}
 var money := 25000
 var deliveries_done := 0
-var mission_target := Vector3(0, 0, -120)
+var mission_target := Vector3.ZERO
 var mission_marker: MeshInstance3D
 var hud: Label
 var message: Label
@@ -15,6 +16,7 @@ var world_root: Node3D
 func _ready() -> void:
     _create_lighting()
     _create_fallback_ground()
+    _load_real_destinations()
     _spawn_vehicle()
     _create_mission_marker()
     _create_hud()
@@ -24,7 +26,7 @@ func _process(_delta: float) -> void:
     if vehicle == null:
         return
     _update_hud()
-    if vehicle.global_position.distance_to(mission_target) < 8.0:
+    if not active_place.is_empty() and vehicle.global_position.distance_to(mission_target) < 12.0:
         if Input.is_action_just_pressed("interact"):
             _complete_delivery()
 
@@ -37,21 +39,20 @@ func _create_lighting() -> void:
     env.ambient_light_energy = 0.8
     world.environment = env
     add_child(world)
-
     var sun := DirectionalLight3D.new()
     sun.rotation_degrees = Vector3(-48, -28, 0)
     sun.light_energy = 1.15
     add_child(sun)
 
 func _create_fallback_ground() -> void:
-    # Simple fallback only. Replace/cover this with streamed Google 3D Tiles in the editor.
+    # Temporary gameplay floor. The Google Photorealistic 3D Tiles scene is
+    # installed through the Cesium GDExtension following MAP_SETUP.md.
     world_root = Node3D.new()
     world_root.name = "GameplayLayer"
     add_child(world_root)
-
     var ground := MeshInstance3D.new()
     var plane := PlaneMesh.new()
-    plane.size = Vector2(700, 700)
+    plane.size = Vector2(1200, 1200)
     ground.mesh = plane
     ground.position.y = -0.12
     var ground_mat := StandardMaterial3D.new()
@@ -59,30 +60,14 @@ func _create_fallback_ground() -> void:
     ground.material_override = ground_mat
     world_root.add_child(ground)
 
-    var road := MeshInstance3D.new()
-    var road_mesh := BoxMesh.new()
-    road_mesh.size = Vector3(18, 0.08, 700)
-    road.mesh = road_mesh
-    road.position.y = -0.02
-    var road_mat := StandardMaterial3D.new()
-    road_mat.albedo_color = Color(0.10, 0.11, 0.12)
-    road.material_override = road_mat
-    world_root.add_child(road)
-
-    for z in range(-330, 340, 18):
-        var dash := MeshInstance3D.new()
-        var dash_mesh := BoxMesh.new()
-        dash_mesh.size = Vector3(0.22, 0.04, 7)
-        dash.mesh = dash_mesh
-        dash.position = Vector3(0, 0.04, z)
-        var dash_mat := StandardMaterial3D.new()
-        dash_mat.albedo_color = Color(0.95, 0.82, 0.38)
-        dash.material_override = dash_mat
-        world_root.add_child(dash)
+func _load_real_destinations() -> void:
+    osm_places = OSMPlaces.new()
+    osm_places.name = "OSMPlaces"
+    add_child(osm_places)
+    osm_places.load_places()
 
 func _spawn_vehicle() -> void:
-    vehicle = CharacterBody3D.new()
-    vehicle.set_script(VEHICLE_SCRIPT)
+    vehicle = DeliveryVehicle.new()
     vehicle.name = "PlayerVehicle"
     vehicle.position = Vector3(0, 0.3, 40)
     add_child(vehicle)
@@ -102,16 +87,19 @@ func _create_mission_marker() -> void:
     add_child(mission_marker)
 
 func _set_new_mission() -> void:
-    # Demo destination until live Places search is configured.
-    var choices: Array[Vector3] = [
-        Vector3(-80, 0.12, -150),
-        Vector3(90, 0.12, -220),
-        Vector3(-120, 0.12, 160),
-        Vector3(140, 0.12, 90)
-    ]
-    mission_target = choices[randi() % choices.size()]
+    if osm_places == null or osm_places.places.is_empty():
+        active_place = {}
+        mission_marker.visible = false
+        message.text = "Бодит газрын цэг алга. README-ийн дагуу py tools/fetch_osm_ub.py ажиллуул."
+        return
+
+    active_place = osm_places.random_destination()
+    mission_target = osm_places.destination_position(active_place)
     mission_marker.position = mission_target
-    message.text = "Шинэ хүргэлт: ногоон тэмдэглэгээнд очоод E дар."
+    mission_marker.visible = true
+    var place_name := str(active_place.get("name", "Нэргүй газар"))
+    var category := str(active_place.get("category", "place"))
+    message.text = "Хүргэлт: %s (%s) — очоод E дар." % [place_name, category]
 
 func _complete_delivery() -> void:
     deliveries_done += 1
@@ -124,29 +112,27 @@ func _create_hud() -> void:
     add_child(layer)
     var panel := PanelContainer.new()
     panel.position = Vector2(20, 20)
-    panel.custom_minimum_size = Vector2(420, 142)
+    panel.custom_minimum_size = Vector2(460, 150)
     layer.add_child(panel)
     var column := VBoxContainer.new()
     panel.add_child(column)
-
     hud = Label.new()
     hud.add_theme_font_size_override("font_size", 21)
     column.add_child(hud)
-
     message = Label.new()
     message.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     column.add_child(message)
-
     var controls := Label.new()
     controls.text = "WASD / сум: жолоодох   SPACE: гар тоормос   E: хүргэлт"
     controls.position = Vector2(20, 850)
     layer.add_child(controls)
 
 func _update_hud() -> void:
-    hud.text = "UBDELIVERY  |  Хүргэлт: %d  |  Данс: %s₮  |  Хурд: %d км/ц" % [
+    hud.text = "UBDELIVERY  |  Хүргэлт: %d  |  Данс: %s₮  |  Хурд: %d км/ц  |  POI: %d" % [
         deliveries_done,
         _format_money(money),
-        int(absf(vehicle.speed) * 3.6)
+        int(absf(vehicle.speed) * 3.6),
+        osm_places.places.size() if osm_places != null else 0
     ]
 
 func _format_money(value: int) -> String:
