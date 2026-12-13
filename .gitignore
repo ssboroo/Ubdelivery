@@ -10,3 +10,6 @@ dist/
 secrets.cfg
 user://
 addons/cesium_godot/bin/
+
+# Local Google Maps credentials
+config/google_maps.local.cfg
