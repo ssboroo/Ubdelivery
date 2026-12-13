@@ -63,7 +63,7 @@ func _create_ground() -> void:
 	ground.name = "CityGround"
 	var ground_mesh := MeshInstance3D.new()
 	var plane := PlaneMesh.new()
-	plane.size = Vector2(6000, 6000)
+	plane.size = Vector2(18000, 18000)
 	ground_mesh.mesh = plane
 	ground_mesh.position.y = -0.2
 	var mat := StandardMaterial3D.new()
@@ -73,7 +73,7 @@ func _create_ground() -> void:
 	ground.add_child(ground_mesh)
 	var collision := CollisionShape3D.new()
 	var shape := BoxShape3D.new()
-	shape.size = Vector3(6000, 0.4, 6000)
+	shape.size = Vector3(18000, 0.4, 18000)
 	collision.shape = shape
 	collision.position.y = -0.4
 	ground.add_child(collision)
