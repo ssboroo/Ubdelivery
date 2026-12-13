@@ -69,7 +69,7 @@ func _load_real_destinations() -> void:
 func _spawn_vehicle() -> void:
 	vehicle = DeliveryVehicle.new()
 	vehicle.name = "PlayerVehicle"
-	vehicle.position = Vector3(0, 0.3, 40)
+	vehicle.position = Vector3(0, 0.65, 40)
 	add_child(vehicle)
 
 func _create_mission_marker() -> void:
@@ -123,6 +123,10 @@ func _create_hud() -> void:
 	controls.text = "WASD / сум: жолоодох   SPACE: гар тоормос   E: хүргэлт"
 	controls.position = Vector2(20, 850)
 	layer.add_child(controls)
+	var attribution := Label.new()
+	attribution.text = "Map data © OpenStreetMap contributors | ODbL"
+	attribution.position = Vector2(20, 875)
+	layer.add_child(attribution)
 
 func _update_hud() -> void:
 	hud.text = "UBDELIVERY | Хүргэлт: %d | Данс: %s₮ | Хурд: %d км/ц | Бодит OSM зам: %d" % [
