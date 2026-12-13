@@ -12,6 +12,8 @@ var hud: Label
 var message: Label
 
 func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	_load_save()
 	_create_lighting()
 	_create_ground()
 	_build_real_city()
@@ -20,6 +22,13 @@ func _ready() -> void:
 	_create_mission_marker()
 	_create_hud()
 	_set_new_mission()
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("pause"):
+		get_tree().paused = not get_tree().paused
+		if message != null:
+			message.text = "ТҮР ЗОГСООСОН — Esc дарж үргэлжлүүл." if get_tree().paused else "Тоглоом үргэлжилж байна."
+		get_viewport().set_input_as_handled()
 
 func _process(_delta: float) -> void:
 	if vehicle == null:
@@ -74,7 +83,6 @@ func _load_real_destinations() -> void:
 	osm_places = OSMPlaces.new()
 	osm_places.name = "OSMPlaces"
 	add_child(osm_places)
-	osm_places.load_places()
 
 func _spawn_vehicle() -> void:
 	vehicle = DeliveryVehicle.new()
@@ -112,6 +120,7 @@ func _complete_delivery() -> void:
 	deliveries_done += 1
 	money += 12000
 	message.text = "Хүргэлт амжилттай! +12,000₮"
+	_save_game()
 	_set_new_mission()
 
 func _create_hud() -> void:
@@ -139,12 +148,29 @@ func _create_hud() -> void:
 	layer.add_child(attribution)
 
 func _update_hud() -> void:
-	hud.text = "UBDELIVERY | Хүргэлт: %d | Данс: %s₮ | Хурд: %d км/ц | Зам: %d | Барилга: %d" % [
+	var distance_to_target := int(vehicle.global_position.distance_to(mission_target)) if not active_place.is_empty() else 0
+	hud.text = "UBDELIVERY | Хүргэлт: %d | Данс: %s₮ | Хурд: %d км/ц | Зай: %d м | Зам: %d | Барилга: %d" % [
 		deliveries_done, _format_money(money),
-		int(absf(vehicle.speed) * 3.6),
+		int(absf(vehicle.speed) * 3.6), distance_to_target,
 		city_builder.road_count if city_builder != null else 0,
 		city_builder.building_count if city_builder != null else 0
 	]
+
+func _load_save() -> void:
+	if not FileAccess.file_exists("user://savegame.json"):
+		return
+	var parsed = JSON.parse_string(FileAccess.get_file_as_string("user://savegame.json"))
+	if typeof(parsed) == TYPE_DICTIONARY:
+		money = maxi(0, int(parsed.get("money", money)))
+		deliveries_done = maxi(0, int(parsed.get("deliveries_done", 0)))
+
+func _save_game() -> void:
+	var file := FileAccess.open("user://savegame.json", FileAccess.WRITE)
+	if file == null:
+		push_warning("Could not save game progress.")
+		return
+	file.store_string(JSON.stringify({"money": money, "deliveries_done": deliveries_done}))
+	file.close()
 
 func _format_money(value: int) -> String:
 	return str(value)
