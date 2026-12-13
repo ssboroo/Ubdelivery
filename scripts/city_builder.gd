@@ -14,6 +14,7 @@ const ROAD_WIDTHS := {
 var road_count := 0
 var building_count := 0
 var spawn_position := Vector3.ZERO
+var spawn_yaw := 0.0
 var nearest_spawn_distance := INF
 var road_material: StandardMaterial3D
 
@@ -68,6 +69,8 @@ func _build_road(road: Dictionary) -> void:
 		if origin_distance < nearest_spawn_distance:
 			nearest_spawn_distance = origin_distance
 			spawn_position = midpoint
+		var forward := Vector3(p2.x - p1.x, 0.0, p2.z - p1.z).normalized()
+			spawn_yaw = atan2(-forward.x, -forward.z)
 		var direction := Vector2(p2.x - p1.x, p2.z - p1.z)
 		if direction.length_squared() < 0.01:
 			continue
