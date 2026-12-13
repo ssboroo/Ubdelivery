@@ -144,6 +144,7 @@ func _build_building(building: Dictionary) -> void:
 	material.roughness = 0.88
 	instance.material_override = material
 	add_child(instance)
+	_add_building_facade(center, footprint_x, footprint_z, height, material)
 	var body := StaticBody3D.new()
 	var collision := CollisionShape3D.new()
 	var shape := BoxShape3D.new()
@@ -153,3 +154,50 @@ func _build_building(building: Dictionary) -> void:
 	body.add_child(collision)
 	add_child(body)
 	building_count += 1
+
+
+func _add_building_facade(center: Vector3, width: float, depth: float, height: float, base_material: StandardMaterial3D) -> void:
+	var glass := StandardMaterial3D.new()
+	glass.albedo_color = Color(0.10, 0.19, 0.25)
+	glass.metallic = 0.28
+	glass.roughness = 0.22
+	var lit_glass := StandardMaterial3D.new()
+	lit_glass.albedo_color = Color(0.48, 0.39, 0.22)
+	lit_glass.emission_enabled = true
+	lit_glass.emission = Color(0.12, 0.075, 0.025)
+	lit_glass.roughness = 0.3
+	var floors := clampi(int(height / 3.0), 1, 35)
+	var columns_x := clampi(int(width / 3.0), 1, 12)
+	var columns_z := clampi(int(depth / 3.0), 1, 12)
+	var window_w := minf(1.15, width / float(columns_x + 1) * 0.48)
+	var window_h := minf(1.45, height / float(floors + 1) * 0.5)
+	for floor_index in range(floors):
+		var y := 1.4 + float(floor_index) * (height - 2.2) / float(maxi(1, floors))
+		if y > height - 0.5:
+			continue
+		for column in range(columns_x):
+			var x := -width * 0.5 + width * float(column + 1) / float(columns_x + 1)
+			var mat := lit_glass if (floor_index + column + int(center.x)) % 7 == 0 else glass
+			_add_window(center + Vector3(x, y, -depth * 0.5 - 0.012), Vector3(window_w, window_h, 0.035), mat)
+			_add_window(center + Vector3(x, y, depth * 0.5 + 0.012), Vector3(window_w, window_h, 0.035), mat)
+		for column in range(columns_z):
+			var z := -depth * 0.5 + depth * float(column + 1) / float(columns_z + 1)
+			var mat := lit_glass if (floor_index + column + int(center.z)) % 9 == 0 else glass
+			_add_window(center + Vector3(-width * 0.5 - 0.012, y, z), Vector3(0.035, window_h, window_w), mat)
+			_add_window(center + Vector3(width * 0.5 + 0.012, y, z), Vector3(0.035, window_h, window_w), mat)
+	var roof_trim := MeshInstance3D.new()
+	var trim_mesh := BoxMesh.new()
+	trim_mesh.size = Vector3(width + 0.16, 0.16, depth + 0.16)
+	roof_trim.mesh = trim_mesh
+	roof_trim.position = center + Vector3(0, height + 0.05, 0)
+	roof_trim.material_override = base_material
+	add_child(roof_trim)
+
+func _add_window(at: Vector3, dimensions: Vector3, mat: Material) -> void:
+	var window := MeshInstance3D.new()
+	var mesh := BoxMesh.new()
+	mesh.size = dimensions
+	window.mesh = mesh
+	window.position = at
+	window.material_override = mat
+	add_child(window)
