@@ -80,4 +80,10 @@ func _build_road(road: Dictionary) -> void:
 	instance.material_override = road_material
 	instance.name = "OSMRoad_%s" % str(road.get("id", road_count))
 	add_child(instance)
+	var road_body := StaticBody3D.new()
+	road_body.name = "RoadCollision"
+	var road_collision := CollisionShape3D.new()
+	road_collision.shape = mesh.create_trimesh_shape()
+	road_body.add_child(road_collision)
+	add_child(road_body)
 	road_count += 1
