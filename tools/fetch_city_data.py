@@ -20,17 +20,21 @@ ENDPOINTS = [
 def fetch(query: str) -> dict:
     body = urllib.parse.urlencode({"data": query}).encode()
     last_error = None
-    for endpoint in ENDPOINTS:
-        try:
-            req = urllib.request.Request(endpoint, data=body, headers={
-                "User-Agent": "UBDelivery/0.2 (OpenStreetMap game data importer)"
-            })
-            with urllib.request.urlopen(req, timeout=240) as response:
-                return json.loads(response.read().decode("utf-8"))
-        except Exception as exc:
-            last_error = exc
-            time.sleep(3)
-    raise RuntimeError(f"All Overpass endpoints failed: {last_error}")
+    for attempt in range(3):
+        for endpoint in ENDPOINTS:
+            try:
+                req = urllib.request.Request(endpoint, data=body, headers={
+                    "User-Agent": "UBDelivery/0.3 (OpenStreetMap game data importer)"
+                })
+                with urllib.request.urlopen(req, timeout=240) as response:
+                    payload = json.loads(response.read().decode("utf-8"))
+                    if not isinstance(payload, dict) or "elements" not in payload:
+                        raise ValueError("Overpass returned an invalid JSON response")
+                    return payload
+            except Exception as exc:
+                last_error = exc
+                time.sleep(5 * (attempt + 1))
+    raise RuntimeError(f"All Overpass retries failed: {last_error}")
 
 def main() -> None:
     ap = argparse.ArgumentParser()
