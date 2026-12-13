@@ -61,6 +61,18 @@ def main() -> None:
                 "tags": tags,
                 "geometry": geometry,
             })
+    building_query = f"""
+    [out:json][timeout:180];
+    way["building"]({bbox});
+    out geom;
+    """
+    building_payload = fetch(building_query)
+    buildings = []
+    for item in building_payload.get("elements", []):
+        geometry = item.get("geometry", [])
+        if len(geometry) >= 4:
+            buildings.append({"id": item.get("id"), "tags": item.get("tags", {}), "geometry": geometry})
+
     poi_query = f"""
     [out:json][timeout:180];
     (
@@ -103,8 +115,8 @@ def main() -> None:
         "source": "OpenStreetMap", "license": "ODbL-1.0",
         "attribution": "© OpenStreetMap contributors",
         "bbox": [args.south, args.west, args.north, args.east],
-        "road_count": len(roads), "place_count": len(places),
-        "roads": roads, "places": places,
+        "road_count": len(roads), "building_count": len(buildings), "place_count": len(places),
+        "roads": roads, "buildings": buildings, "places": places,
     }, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     print(f"Saved {len(roads)} road ways and {len(places)} named places to {output}")
     print("Attribution required: © OpenStreetMap contributors")
