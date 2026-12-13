@@ -13,6 +13,7 @@ var message: Label
 
 func _ready() -> void:
 	_create_lighting()
+	_create_ground()
 	_build_real_city()
 	_load_real_destinations()
 	_spawn_vehicle()
@@ -46,18 +47,27 @@ func _build_real_city() -> void:
 	city_builder = CityBuilder.new()
 	city_builder.name = "RealOSMCity"
 	add_child(city_builder)
-	if not city_builder.build_from_file():
-		_create_fallback_ground()
+	city_builder.build_from_file()
 
-func _create_fallback_ground() -> void:
-	var ground := MeshInstance3D.new()
+func _create_ground() -> void:
+	var ground := StaticBody3D.new()
+	ground.name = "CityGround"
+	var ground_mesh := MeshInstance3D.new()
 	var plane := PlaneMesh.new()
-	plane.size = Vector2(1200, 1200)
-	ground.mesh = plane
-	ground.position.y = -0.15
+	plane.size = Vector2(6000, 6000)
+	ground_mesh.mesh = plane
+	ground_mesh.position.y = -0.2
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color = Color(0.24, 0.27, 0.25)
-	ground.material_override = mat
+	mat.roughness = 1.0
+	ground_mesh.material_override = mat
+	ground.add_child(ground_mesh)
+	var collision := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(6000, 0.4, 6000)
+	collision.shape = shape
+	collision.position.y = -0.4
+	ground.add_child(collision)
 	add_child(ground)
 
 func _load_real_destinations() -> void:
@@ -129,10 +139,11 @@ func _create_hud() -> void:
 	layer.add_child(attribution)
 
 func _update_hud() -> void:
-	hud.text = "UBDELIVERY | Хүргэлт: %d | Данс: %s₮ | Хурд: %d км/ц | Бодит OSM зам: %d" % [
+	hud.text = "UBDELIVERY | Хүргэлт: %d | Данс: %s₮ | Хурд: %d км/ц | Зам: %d | Барилга: %d" % [
 		deliveries_done, _format_money(money),
 		int(absf(vehicle.speed) * 3.6),
-		city_builder.road_count if city_builder != null else 0
+		city_builder.road_count if city_builder != null else 0,
+		city_builder.building_count if city_builder != null else 0
 	]
 
 func _format_money(value: int) -> String:
