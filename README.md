@@ -39,13 +39,15 @@ The project does not scrape, export or convert Google Maps content.
 
 - Real-world coordinates projected into a local 3D city around Sukhbaatar Square.
 - 3D road strips generated from OSM road polylines.
-- Collision meshes generated for mapped roads.
+- Collision meshes generated for mapped roads and an extended ground collider.
+- OSM building footprints converted into approximate 3D building volumes with collision.
 - Named OSM places used as delivery targets.
-- Godot player vehicle, arcade controller and Mongolian delivery HUD.
+- Vehicle spawn aligned with the nearest mapped road segment.
+- Godot vehicle physics, Mongolian delivery HUD, pause toggle and persistent money/delivery save data.
 
 ## What is not yet "fully real"
 
-The imported road geometry and named places are real OSM data, but the current renderer is not photogrammetry. It does not yet include complete 3D buildings, real lane markings, traffic lights, a route-finding/navigation graph, live traffic, pedestrians or a validated traffic simulation. Road widths are inferred from OSM road classes when explicit width tags are absent. OSM coverage and accuracy vary. These systems need separate implementation and validation; the project does not claim they are finished.
+The imported road geometry, building footprints and named places are real OSM data, but building volumes are simplified box approximations and the renderer is not photogrammetry. It does not yet include detailed architectural building meshes, real lane markings, traffic lights, a route-finding/navigation graph, live traffic, pedestrians or a validated traffic simulation. Road widths are inferred from OSM road classes when explicit width tags are absent. OSM coverage and accuracy vary. These systems need separate implementation and validation; the project does not claim they are finished.
 
 ## Requirements
 
@@ -60,4 +62,5 @@ The imported road geometry and named places are real OSM data, but the current r
 - A,D / Left,Right: steer
 - Space: handbrake
 - E: complete delivery when close
-- Esc: pause (not yet wired)
+- Esc: pause / resume
+- Progress: saved locally after each successful delivery (`user://savegame.json`)
