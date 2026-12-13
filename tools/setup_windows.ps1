@@ -22,7 +22,7 @@ if (-not (Get-Command scons -ErrorAction SilentlyContinue)) {
 }
 
 if (Test-Path $WorkDir) { Remove-Item $WorkDir -Recurse -Force }
-git clone --depth 1 https://github.com/Battle-Road-Labs/3D-Tiles-For-Godot.git $WorkDir
+git clone --depth 1 --recurse-submodules https://github.com/Battle-Road-Labs/3D-Tiles-For-Godot.git $WorkDir
 if ($LASTEXITCODE -ne 0) { throw "Could not clone 3D Tiles for Godot." }
 
 $AddonSource = Join-Path $WorkDir "godot3dtiles\addons\cesium_godot"
