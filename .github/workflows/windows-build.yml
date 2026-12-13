@@ -1,0 +1,67 @@
+name: Windows Build
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "**.gd"
+      - "**.tscn"
+      - "**.tres"
+      - "project.godot"
+      - "export_presets.cfg"
+      - "tools/**"
+      - ".github/workflows/windows-build.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Prepare OSM city dataset
+        shell: pwsh
+        run: |
+          py -3 tools/fetch_city_data.py
+          if (!(Test-Path "data/ub_city_data.json")) { throw "OSM city dataset was not created" }
+
+      - name: Setup Godot 4.4.1 with export templates
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.4.1
+          use-dotnet: false
+          include-templates: true
+
+      - name: Import and validate project scripts
+        shell: pwsh
+        run: |
+          godot --headless --editor --path . --import
+          if ($LASTEXITCODE -ne 0) { throw "Godot import failed" }
+          godot --headless --editor --path . --quit
+          if ($LASTEXITCODE -ne 0) { throw "Godot project validation failed" }
+
+      - name: Export Windows x64 executable
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path build | Out-Null
+          godot --headless --path . --export-release "Windows Desktop" "build/UBDelivery.exe"
+          if ($LASTEXITCODE -ne 0) { throw "Windows export failed" }
+          if (!(Test-Path "build/UBDelivery.exe")) { throw "EXE was not produced" }
+
+      - name: Package game
+        shell: pwsh
+        run: |
+          Compress-Archive -Path "build/UBDelivery.exe","build/UBDelivery.pck" -DestinationPath "UBDelivery-Windows-x64.zip" -Force
+          Get-Item "UBDelivery-Windows-x64.zip" | Format-List Name,Length
+
+      - name: Upload Windows build
+        uses: actions/upload-artifact@v4
+        with:
+          name: UBDelivery-Windows-x64
+          path: UBDelivery-Windows-x64.zip
+          if-no-files-found: error
+          retention-days: 14
