@@ -12,7 +12,7 @@ func _ready() -> void:
 
 func load_places() -> void:
     places.clear()
-    var path := "res://data/ub_osm_pois.json"
+    var path := "res://data/ub_city_data.json"
     if not FileAccess.file_exists(path):
         push_warning("No OSM POI data. Run: py tools/fetch_osm_ub.py")
         return
