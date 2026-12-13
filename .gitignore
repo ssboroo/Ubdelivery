@@ -1,0 +1,12 @@
+.godot/
+.import/
+.export/
+build/
+dist/
+*.tmp
+*.log
+.env
+.env.*
+secrets.cfg
+user://
+addons/cesium_godot/bin/
