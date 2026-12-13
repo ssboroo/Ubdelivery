@@ -15,7 +15,7 @@ This project is designed to stream **Google Photorealistic 3D Tiles** inside God
 
 ## Repository status
 
-The repository starts as an empty repository. This commit creates the Godot game foundation and setup instructions. The Google 3D Tiles GDExtension is a separate native dependency and must be installed for photorealistic Google scenery; it is not copied into this source repository.
+The Godot project foundation, vehicle controller, delivery loop, real-coordinate destination loader and setup guides are in this repository. The Google 3D Tiles GDExtension is a separate native dependency and must be installed for photorealistic Google scenery; it is not copied into this source repository. See [MAP_SETUP.md](MAP_SETUP.md).
 
 ## Requirements
 
@@ -28,7 +28,7 @@ The repository starts as an empty repository. This commit creates the Godot game
 
 1. Clone this repository.
 2. Open `project.godot` in Godot.
-3. Download the Windows x64 release/build of [3D Tiles for Godot](https://github.com/Battle-Road-Labs/3D-Tiles-For-Godot) and copy its `godot3dtiles/addons/cesium_godot` folder into this project's `addons/cesium_godot`.
+3. Download the matching Windows x64 release of [3D Tiles for Godot](https://github.com/Battle-Road-Labs/3D-Tiles-For-Godot). Follow that release's instructions and copy its `godot3dtiles/addons/` and required `godot3dtiles/bin/` contents into this project's root, preserving the folder structure.
 4. Enable **Project → Project Settings → Plugins → cesium_godot**.
 5. In the Cesium panel, create a georeference and a blank 3D Tiles tileset. Set its source URL to:
    `https://tile.googleapis.com/v1/3dtiles/root.json?key=YOUR_RESTRICTED_GOOGLE_MAPS_API_KEY`
@@ -48,7 +48,7 @@ Do not commit API keys. Keep credentials local and restrict the key to the Map T
 - E: accept/complete nearby delivery
 - Esc: pause
 
-## Planned game systems
+## Real destination data (OpenStreetMap)\n\nGoogle 3D Tiles supply the visual city, not a route graph or complete POI database. To populate delivery missions with independently licensed real-world places, run:\n\n`py tools/fetch_osm_ub.py`\n\nThis creates `data/ub_osm_pois.json` for the central Ulaanbaatar bounding box. The importer uses OpenStreetMap / Overpass and displays real OSM destinations in the delivery mission system. Expand the bbox with `--south`, `--west`, `--north`, and `--east` to cover more districts. Data completeness depends on OpenStreetMap mapping. Display `© OpenStreetMap contributors` and follow the [ODbL license](https://www.openstreetmap.org/copyright).\n\n## Planned game systems
 
 - Ulaanbaatar city driving with real-world geography
 - Delivery and taxi jobs with destination selection
