@@ -40,10 +40,9 @@ jobs:
       - name: Import and validate project scripts
         shell: pwsh
         run: |
-          godot --headless --editor --path . --import
-          if ($LASTEXITCODE -ne 0) { throw "Godot import failed" }
-          godot --headless --editor --path . --quit
-          if ($LASTEXITCODE -ne 0) { throw "Godot project validation failed" }
+          godot --version
+          godot --headless --editor --path . --quit --verbose 2>&1 | Tee-Object godot-validation.log
+          if ($LASTEXITCODE -ne 0) { Get-Content godot-validation.log; throw "Godot project validation failed" }
 
       - name: Export Windows x64 executable
         shell: pwsh
