@@ -69,7 +69,7 @@ func _load_real_destinations() -> void:
 func _spawn_vehicle() -> void:
 	vehicle = DeliveryVehicle.new()
 	vehicle.name = "PlayerVehicle"
-	vehicle.position = Vector3(0, 0.65, 40)
+	vehicle.position = (city_builder.spawn_position if city_builder != null and city_builder.road_count > 0 else Vector3(0, 0, 40)) + Vector3(0, 0.7, 0)
 	add_child(vehicle)
 
 func _create_mission_marker() -> void:
