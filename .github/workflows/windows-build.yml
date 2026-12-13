@@ -1,5 +1,9 @@
 name: Windows Build
 
+concurrency:
+  group: ubdelivery-windows-build
+  cancel-in-progress: true
+
 on:
   workflow_dispatch:
   push:
@@ -23,8 +27,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Prepare OSM city dataset (optional for packaging)
-        continue-on-error: true
+      - name: Prepare required real OSM city dataset
         shell: pwsh
         run: |
           py -3 tools/fetch_city_data.py
